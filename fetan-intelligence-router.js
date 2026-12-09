@@ -15,7 +15,7 @@ router.get('/matches',async(req,res)=>{
   if(competition!==undefined&&(typeof competition!=='string'||!/^[A-Z0-9]{1,12}$/.test(competition)))return res.status(400).json({error:'Invalid competition code'});
   const entry=await engine.fetchDay(date);
   res.set('Cache-Control',entry.stale?'no-store':'public, max-age=15, s-maxage=15');
-  res.json({date,timezone:'UTC',source:'football-data.org',attribution:'Football data provided by football-data.org',fetchedAt:new Date(entry.fetchedAt).toISOString(),stale:entry.stale,delayed:!engine.live,matches:entry.matches.filter(m=>!competition||m.competition.code===competition).map(({tactical,insights,...summary})=>summary)});
+  res.json({date,timezone:'UTC',source:'football-data.org',attribution:'Football data provided by football-data.org',fetchedAt:new Date(entry.fetchedAt).toISOString(),stale:entry.stale,delayed:!engine.live,matches:entry.matches.filter(m=>!competition||m.competition.code===competition).map(({tactical,insights,...summary})=>({...summary,redCards:process.env.FETAN_EVENTS_ENTITLEMENT==='true'&&Array.isArray(insights?.timeline)?insights.timeline.filter(e=>e.type==='card'&&['RED','YELLOW_RED'].includes(e.detail)):null}))});
  }catch(e){res.set('Cache-Control','no-store');res.status(e.status||503).json({error:e.status===400?e.message:'Football feed unavailable',source:'football-data.org'});}
 });
 router.get('/matches/:id',async(req,res)=>{
