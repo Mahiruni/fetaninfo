@@ -17,4 +17,15 @@ router.get('/matches',async(req,res)=>{
   res.json({date,timezone:'UTC',source:'football-data.org',attribution:'Football data provided by football-data.org',fetchedAt:new Date(entry.fetchedAt).toISOString(),stale:entry.stale,delayed:!engine.live,matches:entry.matches.filter(m=>!competition||m.competition.code===competition)});
  }catch(e){res.set('Cache-Control','no-store');res.status(e.status||503).json({error:e.status===400?e.message:'Football feed unavailable',source:'football-data.org'});}
 });
+router.get('/matches/:id',async(req,res)=>{
+ try{
+  if(!/^football-data:[1-9][0-9]{0,14}$/.test(req.params.id))return res.status(400).json({error:'Invalid match identifier'});
+  const date=req.query.date;
+  const entry=await engine.fetchDay(date);
+  const match=entry.matches.find(m=>m.id===req.params.id);
+  if(!match){res.set('Cache-Control','no-store');return res.status(404).json({error:'Match not returned by this feed for the selected date'});}
+  res.set('Cache-Control',entry.stale?'no-store':'public, max-age=15, s-maxage=15');
+  res.json({match,date,fetchedAt:new Date(entry.fetchedAt).toISOString(),stale:entry.stale,delayed:!engine.live,source:'football-data.org',coverage:{timeline:false,lineups:false,statistics:false,ratings:false}});
+ }catch(e){res.set('Cache-Control','no-store');res.status(e.status||503).json({error:e.status===400?e.message:'Football feed unavailable'});}
+});
 module.exports=router;
