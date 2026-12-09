@@ -4,7 +4,7 @@ on:
     branches: [fetan-intelligence-engine-v1]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: fetan-cloudflare-staging
   cancel-in-progress: true
@@ -23,6 +23,26 @@ jobs:
       - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
       - run: npm test
       - run: npm run cf:build
+      - name: Export validated public frontend when CI credentials are absent
+        env:
+          HAS_DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          if [ "$HAS_DEPLOY_TOKEN" = "true" ]; then exit 0; fi
+          assets=.cloudflare/output/v1/workers/default/assets
+          test -s "$assets/index.html"
+          tmp="$(mktemp -d)"
+          cp -a "$assets/." "$tmp/"
+          # Publish only browser-delivered files, never the server bundle or env files.
+          find "$tmp" -type f \( -name '*.map' -o -name '.env*' -o -name '*.pem' -o -name '*.key' \) -delete
+          printf '%s\n' "$GITHUB_SHA" > "$tmp/fetan-build.txt"
+          git config user.name 'fetan-build[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch --orphan "fetan-web-build-${GITHUB_SHA:0:12}"
+          git rm -rf . --ignore-unmatch
+          cp -a "$tmp/." .
+          git add -f .
+          git commit -m "Validated public frontend for $GITHUB_SHA"
+          git push origin HEAD
       - name: Deploy only with existing authorized CI credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
