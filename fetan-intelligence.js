@@ -7,7 +7,7 @@ function normalize(m){
  if(!m||!Number.isSafeInteger(m.id)||!m.homeTeam?.name||!m.awayTeam?.name||!m.competition?.name||!Number.isFinite(Date.parse(m.utcDate)))return null;
  const score=m.score?.fullTime||{};
  const clean=n=>Number.isSafeInteger(n)&&n>=0?n:null;
- return {id:'football-data:'+m.id,competition:{code:m.competition.code||null,name:m.competition.name},kickoffAt:new Date(m.utcDate).toISOString(),status:STATUS[m.status]||'unknown',home:{name:m.homeTeam.name,score:clean(score.home)},away:{name:m.awayTeam.name,score:clean(score.away)},providerUpdatedAt:m.lastUpdated||null,source:'football-data.org'};
+ return {id:'football-data:'+m.id,competition:{code:m.competition.code||null,name:m.competition.name},kickoffAt:new Date(m.utcDate).toISOString(),status:STATUS[m.status]||'unknown',home:{name:m.homeTeam.name,score:clean(score.home)},away:{name:m.awayTeam.name,score:clean(score.away)},providerUpdatedAt:m.lastUpdated||null,source:'football-data.org',matchday:Number.isSafeInteger(m.matchday)?m.matchday:null,stage:typeof m.stage==='string'?m.stage:null,venue:typeof m.venue==='string'?m.venue:null,halfTime:{home:clean(m.score?.halfTime?.home),away:clean(m.score?.halfTime?.away)},referees:Array.isArray(m.referees)?m.referees.filter(r=>typeof r?.name==='string').map(r=>({name:r.name,role:typeof r.type==='string'?r.type:null})):[]};
 }
 function createEngine({fetcher=globalThis.fetch,clock=Date.now,token='',enabled=false,live=false,sharedStore=null}={}){
  const cache=new Map(),pending=new Map();let calls=[],blockedUntil=0;
