@@ -38,7 +38,8 @@ jobs:
           git config user.name 'fetan-build[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           export GIT_INDEX_FILE="$tmp.index"
-          git --work-tree="$tmp" add --all -- .
+          repo="$PWD"
+          git -C "$tmp" --git-dir="$repo/.git" --work-tree="$tmp" add --all
           tree="$(git write-tree)"
           commit="$(printf 'Validated public frontend for %s\n' "$GITHUB_SHA" | git commit-tree "$tree")"
           git push origin "$commit:refs/heads/fetan-web-build-${GITHUB_SHA:0:12}"
