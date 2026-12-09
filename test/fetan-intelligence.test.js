@@ -1,0 +1,9 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createEngine,normalize,validDate}=require('../fetan-intelligence');
+const date='2026-12-09',base=Date.parse(date+'T12:00:00Z');
+const raw={id:42,competition:{code:'PL',name:'Premier League'},utcDate:date+'T20:00:00Z',status:'TIMED',homeTeam:{name:'Home'},awayTeam:{name:'Away'},score:{fullTime:{home:null,away:null}}};
+test('reject impossible dates and preserve unknown scores',()=>{assert.equal(validDate('2026-02-30'),false);assert.equal(normalize(raw).home.score,null);assert.equal(normalize({...raw,status:'FINISHED',score:{fullTime:{home:0,away:2}}}).home.score,0);assert.equal(normalize(null),null)});
+test('coalesces requests and reuses fresh cache',async()=>{let calls=0;const engine=createEngine({enabled:true,token:'test',clock:()=>base,fetcher:async()=>{calls++;return {ok:true,json:async()=>({matches:[raw,{...raw,id:43,utcDate:'2026-12-10T00:00:00Z'}]})}}});const results=await Promise.all([engine.fetchDay(date),engine.fetchDay(date),engine.fetchDay(date)]);assert.equal(calls,1);assert.equal(results[0].matches.length,1);await engine.fetchDay(date);assert.equal(calls,1)});
+test('stale fallback after throttling; no indefinite stale scores',async()=>{let now=base,calls=0;const engine=createEngine({enabled:true,token:'test',clock:()=>now,fetcher:async()=>++calls===1?{ok:true,json:async()=>({matches:[raw]})}:{ok:false,status:429}});await engine.fetchDay(date);now+=301000;assert.equal((await engine.fetchDay(date)).stale,true);await engine.fetchDay(date);assert.equal(calls,2);now=base+3601000;await assert.rejects(engine.fetchDay(date),{status:503})});
+test('authorization is mandatory and out of window dates rejected',async()=>{const engine=createEngine({clock:()=>base,fetcher:()=>assert.fail('unexpected network')});await assert.rejects(engine.fetchDay(date),{status:503});await assert.rejects(engine.fetchDay('2026-11-01'),{status:400})});
