@@ -6,6 +6,7 @@ const fetanEngine = require('./fetan-engine-router');
 const fetanDataRouter = require('./fetan-data-router');
 
 const app = express();
+app.use('/api/fetan/intelligence', require('./fetan-intelligence-router'));
 const fetanOwnedData = require('./fetan-owned-data-router');
 app.use('/api/fetan', fetanOwnedData);
 app.use('/api/fetan', fetanEngine);

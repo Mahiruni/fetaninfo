@@ -8,6 +8,9 @@ import SiteFooter from './components/SiteFooter';
 import { initReveal } from './reveal';
 import { useAuth } from './context/AuthContext';
 
+const Onboarding=lazy(()=>import('./components/Onboarding'));
+const IntelligenceMatch=lazy(()=>import('./components/IntelligenceMatch'));
+const IntelligenceScoreboard=lazy(()=>import('./components/IntelligenceScoreboard'));
 const MatchDetails=lazy(()=>import('./components/MatchDetails'));
 const CompetitionHub=lazy(()=>import('./components/CompetitionHub'));
 const CompetitionPage=lazy(()=>import('./components/CompetitionPage'));
@@ -24,6 +27,8 @@ export default function App(){
   const [profileOpen,setProfileOpen]=useState(false);
   const [lang,setLang]=useState(()=>localStorage.getItem('lang')||'en');
   const location=useLocation();
+  const [welcome,setWelcome]=useState(()=>{try{return localStorage.getItem('fetan-welcome-v3')!=='done'}catch{return true}});
+  const finishWelcome=()=>{try{localStorage.setItem('fetan-welcome-v3','done')}catch{}setWelcome(false)};
 
   useEffect(()=>{document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';localStorage.setItem('theme','dark')},[]);
   useEffect(()=>{document.documentElement.lang=lang;localStorage.setItem('lang',lang)},[lang]);
@@ -35,11 +40,14 @@ export default function App(){
   const toggleLang=useCallback(()=>setLang(x=>x==='en'?'am':'en'),[]);
   const needAuth=useCallback(()=>setAuthOpen(true),[]);
 
+  if(welcome)return <Suspense fallback={<RouteSkeleton/>}><Onboarding lang={lang} onLanguage={setLang} onDone={finishWelcome}/></Suspense>;
   return <>
     <Header lang={lang} onToggleLang={toggleLang} onAuth={needAuth} onProfile={openProfile}/>
     <Suspense fallback={<RouteSkeleton/>}>
       <Routes>
         <Route path="/" element={<HomePage lang={lang} onNeedAuth={needAuth}/>}/>
+        <Route path="/global-scores" element={<IntelligenceScoreboard/>}/>
+        <Route path="/global-scores/match/:id" element={<IntelligenceMatch/>}/>
         <Route path="/match/:id" element={<MatchDetails onNeedAuth={needAuth}/>}/>
         <Route path="/competitions" element={<CompetitionHub lang={lang}/>}/>
         <Route path="/competition/:slug" element={<CompetitionPage lang={lang}/>}/>

@@ -1,0 +1,58 @@
+name: FETAN Cloudflare Staging
+on:
+  push:
+    branches: [fetan-intelligence-engine-v1]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: fetan-cloudflare-staging
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: github.repository == 'Mahiruni/fetaninfo' && github.ref == 'refs/heads/fetan-intelligence-engine-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 37e54394b554f4b7a9f03b7e2b0672f4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - run: npm test
+      - run: npm run cf:build
+      - name: Export validated public frontend when CI credentials are absent
+        env:
+          HAS_DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          if [ "$HAS_DEPLOY_TOKEN" = "true" ]; then exit 0; fi
+          assets=.cloudflare/output/v1/workers/default/assets
+          test -s "$assets/index.html"
+          tmp="$(mktemp -d)"
+          cp -a "$assets/." "$tmp/"
+          # Publish only browser-delivered files, never the server bundle or env files.
+          find "$tmp" -type f \( -name '*.map' -o -name '.env*' -o -name '*.pem' -o -name '*.key' \) -delete
+          printf '%s\n' "$GITHUB_SHA" > "$tmp/fetan-build.txt"
+          git config user.name 'fetan-build[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$tmp.index"
+          repo="$PWD"
+          git -C "$tmp" --git-dir="$repo/.git" --work-tree="$tmp" add --all
+          tree="$(git write-tree)"
+          commit="$(printf 'Validated public frontend for %s\n' "$GITHUB_SHA" | git commit-tree "$tree")"
+          git push origin "$commit:refs/heads/fetan-web-build-${GITHUB_SHA:0:12}"
+          rm -f "$GIT_INDEX_FILE"
+      - name: Deploy only with existing authorized CI credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::No Cloudflare CI token available. Build validated; deployment skipped."
+            exit 0
+          fi
+          npm run cf:deploy -- --prebuilt
+          curl --fail --retry 3 --retry-delay 5 https://fetan-staging.yenedeen.workers.dev/api/cloudflare-health
+          curl --fail --silent --show-error https://fetan-staging.yenedeen.workers.dev/ -o /tmp/fetan.html
+          grep -q 'id="root"' /tmp/fetan.html

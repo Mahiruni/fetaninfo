@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+def origin = providers.gradleProperty('fetanOrigin').orElse('https://fetan-staging.yenedeen.workers.dev').get()
+if (!(origin ==~ /https:\/\/[a-zA-Z0-9.-]+/)) throw new GradleException('HTTPS origin required')
+android {
+ namespace 'com.hisabtech.fetan'
+ compileSdk 35
+ defaultConfig { applicationId 'com.hisabtech.fetan'; minSdk 26; targetSdk 35; versionCode 30000; versionName '3.0.0'; buildConfigField 'String','ORIGIN','"'+origin+'"' }
+ buildFeatures { buildConfig true }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ buildTypes { debug { applicationIdSuffix '.preview'; versionNameSuffix '-preview' } }
+}
