@@ -18,11 +18,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Prepare installed Android SDK
-        run: |
-          test -d "$ANDROID_HOME"
-          sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0'
-          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - run: test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
