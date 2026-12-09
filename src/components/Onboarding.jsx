@@ -1,7 +1,7 @@
 import {useState,useEffect,useRef} from 'react';
 import {ArrowRight,ArrowLeft,Radio,Trophy,Bell,Check} from 'lucide-react';
 import './Onboarding.css';
-const copy={en:[['Football. Without limits.','Follow your favorite competitions in one matchday experience.'],['Every detail matters.','Explore reported lineups, formations, match events and player contributions.'],['Your matchday.','Follow your teams and choose in-app alerts. No notification permissions are requested automatically.']],am:[['የእግር ኳስ ዓለም','የሚወዷቸውን ውድድሮች በአንድ ቦታ ይከታተሉ።'],['የጨዋታ ዝርዝሮች','የተጫዋቾች አሰላለፍ፣ የጨዋታ ክስተቶች እና መረጃዎችን ይመልከቱ።'],['የእርስዎ የጨዋታ ቀን','የሚወዷቸውን ቡድኖች ይከታተሉ።']]};
+const copy={en:[['Football. In one place.','Follow your favorite competitions in one matchday experience.'],['Every detail matters.','Explore reported lineups, formations, match events and player contributions.'],['Your matchday.','Follow your teams and choose in-app alerts. No notification permissions are requested automatically.']],am:[['የእግር ኳስ ዓለም','የሚወዷቸውን ውድድሮች በአንድ ቦታ ይከታተሉ።'],['የጨዋታ ዝርዝሮች','የተጫዋቾች አሰላለፍ፣ የጨዋታ ክስተቶች እና መረጃዎችን ይመልከቱ።'],['የእርስዎ የጨዋታ ቀን','የሚወዷቸውን ቡድኖች ይከታተሉ።']]};
 const icons=[Radio,Trophy,Bell];
 export default function Onboarding({lang,onLanguage,onDone}){
  const [step,setStep]=useState(0),focus=useRef(null),am=lang==='am',Icon=icons[step];
