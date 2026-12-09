@@ -8,3 +8,6 @@ Development can use process-local caching. Production now requires shared Postgr
 
 ## Tactical Vision
 Set `FETAN_LINEUP_ENTITLEMENT=true` only when provider rights cover lineup data. The daily match request then includes documented X-Unfold-Lineups. Display provider formation schematically; never infer exact positions or ratings. The scoreboard strips detailed squad payloads. Cached records may lack lineups until the next refresh.
+
+## Match Intelligence
+Enable `FETAN_EVENTS_ENTITLEMENT=true` only after confirming permitted goals, bookings and substitutions data. Uses documented list unfolding headers. Statistics are read only when actually present in the daily payload; the match-detail documentation does not guarantee those fields in lists. No extra upstream calls, invented events, estimated ratings or assumed zero values. Detailed event/statistics payloads are removed from scoreboard responses. Missing data is explicitly indicated.
