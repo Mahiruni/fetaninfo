@@ -1,6 +1,7 @@
 'use strict';
 const express=require('express');
 const {createEngine}=require('./fetan-intelligence');
+const {buildPlayerProfiles}=require('./fetan-player-intelligence');
 const router=express.Router();
 const token=process.env.FOOTBALL_DATA_TOKEN||'';
 const sharedRequested=process.env.FETAN_SHARED_CACHE==='true';
@@ -25,7 +26,8 @@ router.get('/matches/:id',async(req,res)=>{
   const match=entry.matches.find(m=>m.id===req.params.id);
   if(!match){res.set('Cache-Control','no-store');return res.status(404).json({error:'Match not returned by this feed for the selected date'});}
   res.set('Cache-Control',entry.stale?'no-store':'public, max-age=15, s-maxage=15');
-  res.json({match,date,fetchedAt:new Date(entry.fetchedAt).toISOString(),stale:entry.stale,delayed:!engine.live,source:'football-data.org',coverage:{timeline:!!match.insights?.timeline?.length,lineups:!!(match.tactical?.home?.lineup?.length||match.tactical?.away?.lineup?.length),statistics:!!match.insights?.statistics?.length,ratings:false}});
+  const players=buildPlayerProfiles(match);
+  res.json({match:{...match,players},date,fetchedAt:new Date(entry.fetchedAt).toISOString(),stale:entry.stale,delayed:!engine.live,source:'football-data.org',coverage:{timeline:!!match.insights?.timeline?.length,lineups:!!(match.tactical?.home?.lineup?.length||match.tactical?.away?.lineup?.length),statistics:!!match.insights?.statistics?.length,players:players.length>0,ratings:false}});
  }catch(e){res.set('Cache-Control','no-store');res.status(e.status||503).json({error:e.status===400?e.message:'Football feed unavailable'});}
 });
 module.exports=router;
