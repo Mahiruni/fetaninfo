@@ -26,18 +26,14 @@ function buildPlayerProfiles(match){
   const signature=JSON.stringify([e.type,e.minute,e.added,e.side,e.detail,e.playerId,e.assistId,e.playerOutId,e.score]);
   if(seen.has(signature))continue;
   seen.add(signature);
+  if(e.type==='goal'&&e.detail==='OWN'){
+   const candidates=['home','away'].map(side=>profiles.get(side+':'+e.playerId)).filter(p=>p?.squadStatus);
+   if(candidates.length===1){const p=candidates[0];p.reported.ownGoals++;p.events.push({type:'ownGoal',minute:e.minute,added:e.added??null,detail:e.detail})}
+   continue;
+  }
   const p=add(e.playerId,e.side,e.player);
   const record=(profile,type)=>profile?.events.push({type,minute:e.minute,added:e.added??null,detail:e.detail??null});
   if(e.type==='goal'){
-   // Own-goal team IDs can identify the beneficiary, not the scorer's team.
-   // Do not attach own goals to a squad without independently matching the ID.
-   if(e.detail==='OWN'){
-    if(p&&!p.squadStatus)profiles.delete(e.side+':'+e.playerId);
-    const other=profiles.get((e.side==='home'?'away':'home')+':'+e.playerId);
-    const actual=other?.squadStatus?other:p?.squadStatus?p:null;
-    if(actual){actual.reported.ownGoals++;record(actual,'ownGoal')}
-    continue;
-   }
    if(p&&['REGULAR','PENALTY'].includes(e.detail)){p.reported.goals++;record(p,'goal')}
    if(e.detail==='REGULAR'&&e.assistId!==e.playerId){const assist=add(e.assistId,e.side,e.assist);if(assist){assist.reported.assists++;record(assist,'assist')}}
   }else if(e.type==='card'){
