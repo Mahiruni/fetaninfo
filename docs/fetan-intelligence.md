@@ -11,3 +11,6 @@ Set `FETAN_LINEUP_ENTITLEMENT=true` only when provider rights cover lineup data.
 
 ## Match Intelligence
 Enable `FETAN_EVENTS_ENTITLEMENT=true` only after confirming permitted goals, bookings and substitutions data. Uses documented list unfolding headers. Statistics are read only when actually present in the daily payload; the match-detail documentation does not guarantee those fields in lists. No extra upstream calls, invented events, estimated ratings or assumed zero values. Detailed event/statistics payloads are removed from scoreboard responses. Missing data is explicitly indicated.
+
+## Player Intelligence
+The match detail response now contains player profiles derived from provider identifiers in reported squads and events. Contribution counts are observed events for this match, not official totals or ratings. No extra provider requests. Duplicate events are suppressed and ambiguous own-goal attribution is skipped. Career statistics and season appearances are not supplied by this implementation.
