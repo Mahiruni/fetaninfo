@@ -16,19 +16,24 @@ export default function IntelligenceScoreboard(){
  const [status,setStatus]=useState(null);
  useEffect(()=>{const c=new AbortController();fetch('/api/fetan/intelligence/status',{signal:c.signal,cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(setStatus).catch(()=>{});return()=>c.abort()},[]);
  useEffect(()=>{
-  const c=new AbortController();let active=true;
+  const c=new AbortController();let active=true,busy=false,lastRequest=0;
   setLoading(true);setError('');
   async function load(){
+   if(busy||c.signal.aborted)return;
+   busy=true;lastRequest=Date.now();
    try{
-    const r=await fetch('/api/fetan/intelligence/matches?date='+encodeURIComponent(date),{signal:c.signal,cache:'no-store'});
+    const r=await fetch('/api/fetan/intelligence/matches?date='+encodeURIComponent(date),{signal:AbortSignal.any([c.signal,AbortSignal.timeout(12000)]),cache:'default'});
     if(!r.ok)throw Error('Verified data is temporarily unavailable.');
     const data=await r.json();if(!Array.isArray(data.matches))throw Error('Invalid feed');
     if(active){setFeed(data);setError('')}
    }catch(e){if(active&&!c.signal.aborted){setError(e.message||'Unable to load matches.');setFeed(previous=>previous&&Date.now()-Date.parse(previous.fetchedAt)<=3600000?previous:null)}}
-   finally{if(active)setLoading(false)}
+   finally{busy=false;if(active)setLoading(false)}
   }
-  load();const timer=setInterval(()=>{if(document.visibilityState==='visible')load()},status?.liveEntitlement?60000:300000);
-  return()=>{active=false;c.abort();clearInterval(timer)};
+  const interval=status?.liveEntitlement?60000:300000;
+  const onVisible=()=>{if(document.visibilityState==='visible'&&Date.now()-lastRequest>=interval)load()};
+  load();const timer=setInterval(onVisible,interval);
+  document.addEventListener('visibilitychange',onVisible);
+  return()=>{active=false;c.abort();clearInterval(timer);document.removeEventListener('visibilitychange',onVisible)};
  },[date,refresh,status?.liveEntitlement]);
  const current=feed?.date===date?feed:null;
  const rows=(current?.matches||[]).filter(m=>(!league||m.competition.code===league)&&(filter==='all'||(filter==='live'&&['live','halftime'].includes(m.status))||(filter==='finished'&&['finished','awarded'].includes(m.status))||(filter==='upcoming'&&m.status==='scheduled')));
