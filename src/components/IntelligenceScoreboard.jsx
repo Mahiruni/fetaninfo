@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import Pulse from './Pulse';
 import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw, Shield } from 'lucide-react';
 const leagues=[['','All competitions'],['PL','Premier League'],['CL','Champions League'],['EL','Europa League'],['WC','World Cup'],['PD','La Liga'],['BL1','Bundesliga'],['SA','Serie A'],['FL1','Ligue 1'],['PPL','Primeira Liga'],['DED','Eredivisie'],['BSA','Brasileirão']];
 const dateKey=d=>d.toISOString().slice(0,10);
@@ -41,6 +42,7 @@ export default function IntelligenceScoreboard(){
  const today=dateKey(new Date()),min=addDay(today,-7),max=addDay(today,7);
  return <main className="page" id="global-scoreboard">
  <div className="fetan-match-toolbar"><div><Link to="/" className="mini-refresh"><ArrowLeft size={15}/> Match center</Link><span className="eyebrow">FETAN / INTELLIGENCE</span><h2>Global <em>Scoreboard.</em></h2><p>One place for international football.</p></div><button className="mini-refresh" onClick={()=>setRefresh(x=>x+1)} disabled={loading}><RefreshCw size={14}/> Refresh</button></div>
+ <Pulse feed={current}/>
  <div className="league-switcher" aria-label="Competitions">{leagues.map(([code,name])=><button key={code} className={code===league?'active':''} aria-pressed={code===league} onClick={()=>setLeague(code)}>{name}</button>)}</div>
  <div className="matchday-quick-actions"><button className="mini-refresh" aria-label="Previous day" disabled={date<=min} onClick={()=>setDate(addDay(date,-1))}><ChevronLeft size={18}/></button><input type="date" aria-label="UTC match date" min={min} max={max} value={date} onChange={e=>{if(e.target.value&&e.target.value>=min&&e.target.value<=max)setDate(e.target.value)}}/><button className="mini-refresh" aria-label="Next day" disabled={date>=max} onClick={()=>setDate(addDay(date,1))}><ChevronRight size={18}/></button><button className="matchday-today" onClick={()=>setDate(today)}>Today</button></div>
  <p className="free-feed-note">Dates in UTC; kickoff times in your device timezone. Coverage varies by subscription. {current?.delayed?'Delayed feed. ':''}{current?.stale?'Cached results — refresh unavailable. ':''}{current&&'Retrieved '+new Date(current.fetchedAt).toLocaleTimeString()+'. '}<a href="https://www.football-data.org/" target="_blank" rel="noreferrer">Football data provided by football-data.org</a>.</p>
