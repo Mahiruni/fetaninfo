@@ -8,6 +8,7 @@ import SiteFooter from './components/SiteFooter';
 import { initReveal } from './reveal';
 import { useAuth } from './context/AuthContext';
 
+const IntelligenceMatch=lazy(()=>import('./components/IntelligenceMatch'));
 const IntelligenceScoreboard=lazy(()=>import('./components/IntelligenceScoreboard'));
 const MatchDetails=lazy(()=>import('./components/MatchDetails'));
 const CompetitionHub=lazy(()=>import('./components/CompetitionHub'));
@@ -42,6 +43,7 @@ export default function App(){
       <Routes>
         <Route path="/" element={<HomePage lang={lang} onNeedAuth={needAuth}/>}/>
         <Route path="/global-scores" element={<IntelligenceScoreboard/>}/>
+        <Route path="/global-scores/match/:id" element={<IntelligenceMatch/>}/>
         <Route path="/match/:id" element={<MatchDetails onNeedAuth={needAuth}/>}/>
         <Route path="/competitions" element={<CompetitionHub lang={lang}/>}/>
         <Route path="/competition/:slug" element={<CompetitionPage lang={lang}/>}/>
