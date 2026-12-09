@@ -8,6 +8,7 @@ import SiteFooter from './components/SiteFooter';
 import { initReveal } from './reveal';
 import { useAuth } from './context/AuthContext';
 
+const Onboarding=lazy(()=>import('./components/Onboarding'));
 const IntelligenceMatch=lazy(()=>import('./components/IntelligenceMatch'));
 const IntelligenceScoreboard=lazy(()=>import('./components/IntelligenceScoreboard'));
 const MatchDetails=lazy(()=>import('./components/MatchDetails'));
@@ -26,6 +27,8 @@ export default function App(){
   const [profileOpen,setProfileOpen]=useState(false);
   const [lang,setLang]=useState(()=>localStorage.getItem('lang')||'en');
   const location=useLocation();
+  const [welcome,setWelcome]=useState(()=>{try{return localStorage.getItem('fetan-welcome-v3')!=='done'}catch{return true}});
+  const finishWelcome=()=>{try{localStorage.setItem('fetan-welcome-v3','done')}catch{}setWelcome(false)};
 
   useEffect(()=>{document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';localStorage.setItem('theme','dark')},[]);
   useEffect(()=>{document.documentElement.lang=lang;localStorage.setItem('lang',lang)},[lang]);
@@ -37,6 +40,7 @@ export default function App(){
   const toggleLang=useCallback(()=>setLang(x=>x==='en'?'am':'en'),[]);
   const needAuth=useCallback(()=>setAuthOpen(true),[]);
 
+  if(welcome)return <Suspense fallback={<RouteSkeleton/>}><Onboarding lang={lang} onLanguage={setLang} onDone={finishWelcome}/></Suspense>;
   return <>
     <Header lang={lang} onToggleLang={toggleLang} onAuth={needAuth} onProfile={openProfile}/>
     <Suspense fallback={<RouteSkeleton/>}>
