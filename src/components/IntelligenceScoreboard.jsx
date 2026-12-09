@@ -24,7 +24,7 @@ export default function IntelligenceScoreboard(){
     if(!r.ok)throw Error('Verified data is temporarily unavailable.');
     const data=await r.json();if(!Array.isArray(data.matches))throw Error('Invalid feed');
     if(active){setFeed(data);setError('')}
-   }catch(e){if(active&&!c.signal.aborted)setError(e.message||'Unable to load matches.')}
+   }catch(e){if(active&&!c.signal.aborted){setError(e.message||'Unable to load matches.');setFeed(previous=>previous&&Date.now()-Date.parse(previous.fetchedAt)<=3600000?previous:null)}}
    finally{if(active)setLoading(false)}
   }
   load();const timer=setInterval(()=>{if(document.visibilityState==='visible')load()},status?.liveEntitlement?60000:300000);
